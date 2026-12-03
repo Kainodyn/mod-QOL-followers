@@ -174,6 +174,8 @@ public:
         if (type == FollowerType::Trainer && creature->GetEntry() != sUtilityFollowerConfig->TrainerCreatureEntry)
         {
             creature->UpdateEntry(sUtilityFollowerConfig->TrainerCreatureEntry, nullptr, false, false);
+            // Core closes gossip if the script id changed since the menu was opened (MiscHandler); entry swaps change it.
+            creature->LastUsedScriptID = creature->GetScriptId();
             creature->SetFaction(player->GetFaction());
             creature->SetDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
             creature->SetNativeDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
@@ -313,6 +315,9 @@ public:
         if (creature->GetEntry() != trainerEntry)
             creature->UpdateEntry(trainerEntry, nullptr, false, false);
 
+        // Core closes gossip if the script id changed since the menu was opened (MiscHandler); entry swaps change it.
+        creature->LastUsedScriptID = creature->GetScriptId();
+
         creature->SetFaction(player->GetFaction());
         creature->SetDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
         creature->SetNativeDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
@@ -325,9 +330,14 @@ public:
 
     static bool ShowProfessionMenu(Player* player, Creature* creature, uint32 profAction)
     {
+        // Medivh keeps his own entry while this menu is open; he only swaps entry once a window is opened.
         uint32 trainerEntry = GetProfessionTrainerEntry(profAction);
-        if (!ApplyProfessionEntry(player, creature, trainerEntry))
+        if (!trainerEntry || !sObjectMgr->GetCreatureTemplate(trainerEntry))
+        {
+            ChatHandler(player->GetSession()).SendSysMessage("This profession trainer is not available (missing world data).");
+            CloseGossipMenuFor(player);
             return true;
+        }
 
         uint32 pages = 0;
         while (pages < PROFESSION_VENDOR_MAX_PAGES && HasVendorPage(trainerEntry, pages))
@@ -337,7 +347,8 @@ public:
         if (!pages)
         {
             CloseGossipMenuFor(player);
-            player->GetSession()->SendTrainerList(creature);
+            if (ApplyProfessionEntry(player, creature, trainerEntry))
+                player->GetSession()->SendTrainerList(creature);
             return true;
         }
 
@@ -698,6 +709,7 @@ public:
                 if (trainerEntry)
                 {
                     creature->UpdateEntry(trainerEntry, nullptr, false, false);
+                    creature->LastUsedScriptID = creature->GetScriptId();
                     creature->SetFaction(player->GetFaction());
                     creature->SetDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
                     creature->SetNativeDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
