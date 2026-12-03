@@ -249,27 +249,38 @@ enum HordeClassTrainerTemplate : uint32
     TRAINER_HORDE_DRUID           = 3033   // Turak Runetotem (Thunder Bluff - Druid Trainer)
 };
 
-// Verified WotLK Grand Master Profession Trainer Template IDs (Dalaran neutral masters)
+// Complete profession trainers (module SQL: data/sql/db-world/qol_followers_profession_trainers.sql).
+// Each entry teaches the union of every stock trainer for that skill (Apprentice -> Grand Master)
+// and is also a vendor for every recipe sold by vendors. Vendor lists are capped at 150 items by the
+// client, so extra pages live at entry + PROFESSION_VENDOR_PAGE_STRIDE * page.
 enum ProfessionTrainerTemplate : uint32
 {
     // Primary
-    TRAINER_ALCHEMY        = 26953, // Linzy Blackbolt
-    TRAINER_BLACKSMITHING  = 26952, // Alard Schmied
-    TRAINER_ENCHANTING     = 26906, // Alexis Marlow
-    TRAINER_ENGINEERING    = 26907, // Tisha Longbridge
-    TRAINER_HERBALISM      = 26910, // Fayin Whisperleaf
-    TRAINER_INSCRIPTION    = 26916, // Mindri Dinkles
-    TRAINER_JEWELCRAFTING  = 26915, // Ounhulo
-    TRAINER_LEATHERWORKING = 26996, // Awan Iceborn
-    TRAINER_MINING         = 26912, // Grumbol Stoutpick
-    TRAINER_SKINNING       = 26913, // Frederic Burrhus
-    TRAINER_TAILORING      = 26914, // Benjamin Clegg
+    TRAINER_ALCHEMY        = 601300,
+    TRAINER_BLACKSMITHING  = 601301,
+    TRAINER_ENCHANTING     = 601302,
+    TRAINER_ENGINEERING    = 601303,
+    TRAINER_HERBALISM      = 601304,
+    TRAINER_INSCRIPTION    = 601305,
+    TRAINER_JEWELCRAFTING  = 601306,
+    TRAINER_LEATHERWORKING = 601307,
+    TRAINER_MINING         = 601308,
+    TRAINER_SKINNING       = 601309,
+    TRAINER_TAILORING      = 601310,
 
     // Secondary
-    TRAINER_COOKING        = 26905, // Brom Brewbaster
-    TRAINER_FIRST_AID      = 26956, // Sally Tompkins
-    TRAINER_FISHING        = 26909  // Byron Welwick
+    TRAINER_COOKING        = 601311,
+    TRAINER_FIRST_AID      = 601312,
+    TRAINER_FISHING        = 601313
 };
+
+constexpr uint32 PROFESSION_VENDOR_PAGE_STRIDE = 20;
+constexpr uint32 PROFESSION_VENDOR_MAX_PAGES   = 3;
+
+// Profession sub-actions: train = ACTION_PROF_TRAIN_OFFSET + ACTION_PROF_*,
+// recipe page p (0-based) = ACTION_PROF_VENDOR_OFFSET + p * 1000 + ACTION_PROF_*.
+constexpr uint32 ACTION_PROF_TRAIN_OFFSET  = 1000;
+constexpr uint32 ACTION_PROF_VENDOR_OFFSET = 2000;
 
 // Teleport Destination Representation
 struct TeleportLocation

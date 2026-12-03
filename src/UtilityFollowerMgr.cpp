@@ -621,7 +621,7 @@ bool UtilityFollowerMgr::IsRealPlayer(Player const* player)
     if (!session)
         return false;
 
-    return !session->IsBot();
+    return !session->IsHeadless(); // playerbots have headless sessions in this core
 }
 
 bool UtilityFollowerMgr::IsPlayerBot(Player const* player)

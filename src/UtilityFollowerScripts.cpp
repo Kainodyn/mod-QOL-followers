@@ -7,6 +7,7 @@
 #include "Chat.h"
 #include "CommandScript.h"
 #include "Creature.h"
+#include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "Pet.h"
 #include "Player.h"
@@ -271,6 +272,113 @@ public:
         return true;
     }
 
+    static uint32 GetProfessionTrainerEntry(uint32 profAction)
+    {
+        switch (profAction)
+        {
+            case ACTION_PROF_ALCHEMY:        return TRAINER_ALCHEMY;
+            case ACTION_PROF_BLACKSMITHING:  return TRAINER_BLACKSMITHING;
+            case ACTION_PROF_ENCHANTING:     return TRAINER_ENCHANTING;
+            case ACTION_PROF_ENGINEERING:    return TRAINER_ENGINEERING;
+            case ACTION_PROF_HERBALISM:      return TRAINER_HERBALISM;
+            case ACTION_PROF_INSCRIPTION:    return TRAINER_INSCRIPTION;
+            case ACTION_PROF_JEWELCRAFTING:  return TRAINER_JEWELCRAFTING;
+            case ACTION_PROF_LEATHERWORKING: return TRAINER_LEATHERWORKING;
+            case ACTION_PROF_MINING:         return TRAINER_MINING;
+            case ACTION_PROF_SKINNING:       return TRAINER_SKINNING;
+            case ACTION_PROF_TAILORING:      return TRAINER_TAILORING;
+            case ACTION_PROF_COOKING:        return TRAINER_COOKING;
+            case ACTION_PROF_FIRST_AID:      return TRAINER_FIRST_AID;
+            case ACTION_PROF_FISHING:        return TRAINER_FISHING;
+            default:                         return 0;
+        }
+    }
+
+    static bool HasVendorPage(uint32 trainerEntry, uint32 page)
+    {
+        VendorItemData const* items = sObjectMgr->GetNpcVendorItemList(trainerEntry + page * PROFESSION_VENDOR_PAGE_STRIDE);
+        return items && !items->Empty();
+    }
+
+    // Turns Medivh into the profession trainer entry while keeping his look and making him safe to interact with.
+    static bool ApplyProfessionEntry(Player* player, Creature* creature, uint32 trainerEntry)
+    {
+        if (!trainerEntry || !sObjectMgr->GetCreatureTemplate(trainerEntry))
+        {
+            ChatHandler(player->GetSession()).SendSysMessage("This profession trainer is not available (missing world data).");
+            CloseGossipMenuFor(player);
+            return false;
+        }
+
+        if (creature->GetEntry() != trainerEntry)
+            creature->UpdateEntry(trainerEntry, nullptr, false, false);
+
+        creature->SetFaction(player->GetFaction());
+        creature->SetDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
+        creature->SetNativeDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
+        creature->SetFloatValue(OBJECT_FIELD_SCALE_X, sUtilityFollowerConfig->TrainerScale);
+        creature->SetUnitFlag(UnitFlags(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_IMMUNE_TO_NPC | UNIT_FLAG_PACIFIED));
+        creature->SetNpcFlag(UNIT_NPC_FLAG_TRAINER | UNIT_NPC_FLAG_GOSSIP);
+        creature->PauseMovementForInteraction();
+        return true;
+    }
+
+    static bool ShowProfessionMenu(Player* player, Creature* creature, uint32 profAction)
+    {
+        uint32 trainerEntry = GetProfessionTrainerEntry(profAction);
+        if (!ApplyProfessionEntry(player, creature, trainerEntry))
+            return true;
+
+        uint32 pages = 0;
+        while (pages < PROFESSION_VENDOR_MAX_PAGES && HasVendorPage(trainerEntry, pages))
+            ++pages;
+
+        // No recipes sold for this profession: open the trainer window directly
+        if (!pages)
+        {
+            CloseGossipMenuFor(player);
+            player->GetSession()->SendTrainerList(creature);
+            return true;
+        }
+
+        ClearGossipMenuFor(player);
+        AddGossipItemFor(player, GOSSIP_ICON_TRAINER, "Train", SENDER_FOLLOWER_TRAINER, ACTION_PROF_TRAIN_OFFSET + profAction);
+        for (uint32 page = 0; page < pages; ++page)
+        {
+            std::string text = pages > 1 ? Acore::StringFormat("Buy recipes ({}/{})", page + 1, pages) : std::string("Buy recipes");
+            AddGossipItemFor(player, GOSSIP_ICON_VENDOR, text, SENDER_FOLLOWER_TRAINER, ACTION_PROF_VENDOR_OFFSET + page * 1000 + profAction);
+        }
+
+        bool secondary = profAction >= ACTION_PROF_COOKING;
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "< Back", SENDER_FOLLOWER_TRAINER,
+            secondary ? ACTION_TRAINER_PROF_SECONDARY_MENU : ACTION_TRAINER_PROF_PRIMARY_MENU);
+        SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
+        return true;
+    }
+
+    static bool HandleProfessionSubAction(Player* player, Creature* creature, uint32 action)
+    {
+        if (action < ACTION_PROF_VENDOR_OFFSET)
+        {
+            uint32 trainerEntry = GetProfessionTrainerEntry(action - ACTION_PROF_TRAIN_OFFSET);
+            CloseGossipMenuFor(player);
+            if (ApplyProfessionEntry(player, creature, trainerEntry))
+                player->GetSession()->SendTrainerList(creature);
+            return true;
+        }
+
+        uint32 rel = action - ACTION_PROF_VENDOR_OFFSET;
+        uint32 page = rel / 1000;
+        uint32 trainerEntry = GetProfessionTrainerEntry(rel % 1000);
+        CloseGossipMenuFor(player);
+        if (page >= PROFESSION_VENDOR_MAX_PAGES || !ApplyProfessionEntry(player, creature, trainerEntry) || !HasVendorPage(trainerEntry, page))
+            return true;
+
+        creature->SetNpcFlag(UNIT_NPC_FLAG_VENDOR);
+        player->GetSession()->SendListInventory(creature->GetGUID(), trainerEntry + page * PROFESSION_VENDOR_PAGE_STRIDE);
+        return true;
+    }
+
     bool CanCreatureGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) override
     {
         if (!sUtilityFollowerMgr->IsFollower(creature->GetGUID()))
@@ -286,6 +394,9 @@ public:
 
         if (TeleportLocation const* loc = FindTeleportLocation(action))
             return DoTeleport(player, creature, loc->mapId, loc->x, loc->y, loc->z, loc->o, loc->name);
+
+        if (action > ACTION_PROF_TRAIN_OFFSET)
+            return HandleProfessionSubAction(player, creature, action);
 
         switch (action)
         {
@@ -637,7 +748,7 @@ public:
                 SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
                 return true;
 
-            // Profession Trainers (Dalaran Neutral Grand Masters with guaranteed non-hostility)
+            // Profession Trainers (complete trainer + recipe vendor per profession, see module SQL)
             case ACTION_PROF_ALCHEMY:
             case ACTION_PROF_BLACKSMITHING:
             case ACTION_PROF_ENCHANTING:
@@ -652,42 +763,7 @@ public:
             case ACTION_PROF_COOKING:
             case ACTION_PROF_FIRST_AID:
             case ACTION_PROF_FISHING:
-            {
-                uint32 profEntry = 0;
-                switch (action)
-                {
-                    case ACTION_PROF_ALCHEMY:        profEntry = TRAINER_ALCHEMY; break;
-                    case ACTION_PROF_BLACKSMITHING:  profEntry = TRAINER_BLACKSMITHING; break;
-                    case ACTION_PROF_ENCHANTING:     profEntry = TRAINER_ENCHANTING; break;
-                    case ACTION_PROF_ENGINEERING:    profEntry = TRAINER_ENGINEERING; break;
-                    case ACTION_PROF_HERBALISM:      profEntry = TRAINER_HERBALISM; break;
-                    case ACTION_PROF_INSCRIPTION:    profEntry = TRAINER_INSCRIPTION; break;
-                    case ACTION_PROF_JEWELCRAFTING:  profEntry = TRAINER_JEWELCRAFTING; break;
-                    case ACTION_PROF_LEATHERWORKING: profEntry = TRAINER_LEATHERWORKING; break;
-                    case ACTION_PROF_MINING:         profEntry = TRAINER_MINING; break;
-                    case ACTION_PROF_SKINNING:       profEntry = TRAINER_SKINNING; break;
-                    case ACTION_PROF_TAILORING:      profEntry = TRAINER_TAILORING; break;
-                    case ACTION_PROF_COOKING:        profEntry = TRAINER_COOKING; break;
-                    case ACTION_PROF_FIRST_AID:      profEntry = TRAINER_FIRST_AID; break;
-                    case ACTION_PROF_FISHING:        profEntry = TRAINER_FISHING; break;
-                    default: break;
-                }
-
-                if (profEntry)
-                {
-                    creature->UpdateEntry(profEntry, nullptr, false, false);
-                    creature->SetFaction(player->GetFaction());
-                    creature->SetDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
-                    creature->SetNativeDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
-                    creature->SetFloatValue(OBJECT_FIELD_SCALE_X, sUtilityFollowerConfig->TrainerScale);
-                    creature->SetUnitFlag(UnitFlags(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_IMMUNE_TO_NPC | UNIT_FLAG_PACIFIED));
-                    creature->SetNpcFlag(UNIT_NPC_FLAG_TRAINER | UNIT_NPC_FLAG_GOSSIP);
-                    creature->PauseMovementForInteraction();
-
-                    player->GetSession()->SendTrainerList(creature);
-                }
-                return true;
-            }
+                return ShowProfessionMenu(player, creature, action);
 
             // Talent Services Menu
             case ACTION_TRAINER_TALENT_SERVICES:
