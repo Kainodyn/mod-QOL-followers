@@ -91,10 +91,11 @@ FROM `qol_recipe` r;
 
 -- ---------------------------------------------------------------------------
 -- Creature templates (cloned from a stock Dalaran trainer; the module sets display, faction and flags)
+-- npcflag 209 = GOSSIP | TRAINER | TRAINER_PROFESSION | VENDOR (TRAINER_CLASS would make the client reject the window)
 -- ---------------------------------------------------------------------------
 DROP TEMPORARY TABLE IF EXISTS `qol_targets`;
 CREATE TEMPORARY TABLE `qol_targets` AS
-SELECT 601300 + p.`idx` AS `entry`, CAST(CONCAT(p.`pname`, ' Trainer') AS CHAR(64)) AS `subname`, 177 AS `npcflag`
+SELECT 601300 + p.`idx` AS `entry`, CAST(CONCAT(p.`pname`, ' Trainer') AS CHAR(64)) AS `subname`, 209 AS `npcflag`
 FROM `qol_prof` p;
 INSERT INTO `qol_targets` (`entry`, `subname`, `npcflag`)
 SELECT DISTINCT 601300 + 20 * (v.`rn` DIV 150) + v.`idx`, CONCAT(p.`pname`, ' Recipes'), 129

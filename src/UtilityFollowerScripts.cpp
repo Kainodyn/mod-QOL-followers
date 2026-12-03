@@ -323,7 +323,9 @@ public:
         creature->SetNativeDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
         creature->SetFloatValue(OBJECT_FIELD_SCALE_X, sUtilityFollowerConfig->TrainerScale);
         creature->SetUnitFlag(UnitFlags(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_IMMUNE_TO_NPC | UNIT_FLAG_PACIFIED));
-        creature->SetNpcFlag(UNIT_NPC_FLAG_TRAINER | UNIT_NPC_FLAG_GOSSIP);
+        // Profession trainer, never class trainer: the client rejects a profession list from a class trainer
+        creature->RemoveNpcFlag(UNIT_NPC_FLAG_TRAINER_CLASS);
+        creature->SetNpcFlag(UNIT_NPC_FLAG_TRAINER | UNIT_NPC_FLAG_TRAINER_PROFESSION | UNIT_NPC_FLAG_GOSSIP);
         creature->PauseMovementForInteraction();
         return true;
     }
