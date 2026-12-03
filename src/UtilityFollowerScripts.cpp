@@ -330,6 +330,27 @@ public:
         return true;
     }
 
+    // Opens the trainer window like a real trainer does: no gossip close first, the trainer list replaces the gossip frame.
+    static void OpenProfessionTrainer(Player* player, Creature* creature)
+    {
+        Trainer::Trainer const* trainer = sObjectMgr->GetTrainer(creature->GetEntry());
+        if (!trainer)
+        {
+            ChatHandler(player->GetSession()).SendSysMessage("No trainer data for this profession (world data missing).");
+            CloseGossipMenuFor(player);
+            return;
+        }
+
+        if (!trainer->IsTrainerValidForPlayer(player))
+        {
+            ChatHandler(player->GetSession()).SendSysMessage("This trainer cannot train you.");
+            CloseGossipMenuFor(player);
+            return;
+        }
+
+        player->GetSession()->SendTrainerList(creature);
+    }
+
     static bool ShowProfessionMenu(Player* player, Creature* creature, uint32 profAction)
     {
         // Medivh keeps his own entry while this menu is open; he only swaps entry once a window is opened.
@@ -348,9 +369,8 @@ public:
         // No recipes sold for this profession: open the trainer window directly
         if (!pages)
         {
-            CloseGossipMenuFor(player);
             if (ApplyProfessionEntry(player, creature, trainerEntry))
-                player->GetSession()->SendTrainerList(creature);
+                OpenProfessionTrainer(player, creature);
             return true;
         }
 
@@ -374,9 +394,8 @@ public:
         if (action < ACTION_PROF_VENDOR_OFFSET)
         {
             uint32 trainerEntry = GetProfessionTrainerEntry(action - ACTION_PROF_TRAIN_OFFSET);
-            CloseGossipMenuFor(player);
             if (ApplyProfessionEntry(player, creature, trainerEntry))
-                player->GetSession()->SendTrainerList(creature);
+                OpenProfessionTrainer(player, creature);
             return true;
         }
 
