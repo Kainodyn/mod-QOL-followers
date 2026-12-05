@@ -2,7 +2,7 @@
 
 **mod-QOL-followers** is a standalone AzerothCore WotLK module that gives real players summonable utility companions for services that are normally tied to cities and NPC hubs.
 
-The module currently provides a **Banker**, an **Auctioneer**, and **Medivh** as a combined trainer, profession helper, talent-service NPC, dual-spec trainer, and teleporter. Followers physically accompany their owner, use configurable movement hysteresis, and can safely catch up when the player gets too far away.
+The module currently provides a **Banker**, an **Auctioneer**, and **Medivh** as a combined profession helper, talent-service NPC, dual-spec trainer, and teleporter. Followers physically accompany their owner, use configurable movement hysteresis, and can safely catch up when the player gets too far away.
 
 No custom client patch or SQL import is required.
 
@@ -12,7 +12,7 @@ No custom client patch or SQL import is required.
 | --- | --- |
 | **Banker** | Opens the player's bank and can be dismissed from gossip. Uses faction-specific Pack Kodo / Pack Mule appearances by default. |
 | **Auctioneer** | Opens the Auction House and inherits the owner's faction so the correct auction house is used. |
-| **Medivh** | Class training, profession trainers, talent reset services, pet talent reset for hunters, dual specialization, and teleportation. |
+| **Medivh** | Profession trainers (no class training on the `classless` branch), talent reset services, pet talent reset for hunters, dual specialization, and teleportation. |
 
 ### Medivh teleportation
 

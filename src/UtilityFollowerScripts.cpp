@@ -205,7 +205,6 @@ public:
                 if (sUtilityFollowerConfig->TrainerTeleportEnable)
                     AddGossipItemFor(player, GOSSIP_ICON_TAXI, "Teleportation", SENDER_FOLLOWER_TELEPORT, ACTION_TRAINER_TELEPORT_MENU);
 
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, "Class Training", SENDER_FOLLOWER_TRAINER, ACTION_TRAINER_CLASS);
                 AddGossipItemFor(player, GOSSIP_ICON_TRAINER, "Professions", SENDER_FOLLOWER_TRAINER, ACTION_TRAINER_PROF_MAIN);
                 AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Talent Services", SENDER_FOLLOWER_TRAINER, ACTION_TRAINER_TALENT_SERVICES);
                 AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Dual Specialization", SENDER_FOLLOWER_TRAINER, ACTION_TRAINER_DUAL_SPEC_MENU);
@@ -706,43 +705,10 @@ public:
                 return true;
             }
 
-            // Class Training (Direct Native Trainer Window)
+            // Class Training is removed on the classless branch: a Hero has no class trainer.
             case ACTION_TRAINER_CLASS:
-            {
-                uint32 trainerEntry = 0;
-                bool isAlliance = (player->GetTeamId() == TEAM_ALLIANCE);
-
-                switch (player->getClass())
-                {
-                    case CLASS_WARRIOR:      trainerEntry = isAlliance ? TRAINER_ALLIANCE_WARRIOR : TRAINER_HORDE_WARRIOR; break;
-                    case CLASS_PALADIN:      trainerEntry = isAlliance ? TRAINER_ALLIANCE_PALADIN : TRAINER_HORDE_PALADIN; break;
-                    case CLASS_HUNTER:       trainerEntry = isAlliance ? TRAINER_ALLIANCE_HUNTER  : TRAINER_HORDE_HUNTER; break;
-                    case CLASS_ROGUE:        trainerEntry = isAlliance ? TRAINER_ALLIANCE_ROGUE   : TRAINER_HORDE_ROGUE; break;
-                    case CLASS_PRIEST:       trainerEntry = isAlliance ? TRAINER_ALLIANCE_PRIEST  : TRAINER_HORDE_PRIEST; break;
-                    case CLASS_DEATH_KNIGHT: trainerEntry = isAlliance ? TRAINER_ALLIANCE_DK      : TRAINER_HORDE_DK; break;
-                    case CLASS_SHAMAN:       trainerEntry = isAlliance ? TRAINER_ALLIANCE_SHAMAN  : TRAINER_HORDE_SHAMAN; break;
-                    case CLASS_MAGE:         trainerEntry = isAlliance ? TRAINER_ALLIANCE_MAGE    : TRAINER_HORDE_MAGE; break;
-                    case CLASS_WARLOCK:      trainerEntry = isAlliance ? TRAINER_ALLIANCE_WARLOCK : TRAINER_HORDE_WARLOCK; break;
-                    case CLASS_DRUID:        trainerEntry = isAlliance ? TRAINER_ALLIANCE_DRUID   : TRAINER_HORDE_DRUID; break;
-                    default: break;
-                }
-
-                if (trainerEntry)
-                {
-                    creature->UpdateEntry(trainerEntry, nullptr, false, false);
-                    creature->LastUsedScriptID = creature->GetScriptId();
-                    creature->SetFaction(player->GetFaction());
-                    creature->SetDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
-                    creature->SetNativeDisplayId(sUtilityFollowerConfig->TrainerDisplayId);
-                    creature->SetFloatValue(OBJECT_FIELD_SCALE_X, sUtilityFollowerConfig->TrainerScale);
-                    creature->SetUnitFlag(UnitFlags(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_IMMUNE_TO_NPC | UNIT_FLAG_PACIFIED));
-                    creature->SetNpcFlag(UNIT_NPC_FLAG_TRAINER | UNIT_NPC_FLAG_GOSSIP);
-                    creature->PauseMovementForInteraction();
-
-                    player->GetSession()->SendTrainerList(creature);
-                }
+                CloseGossipMenuFor(player);
                 return true;
-            }
 
             // Profession Main Menu
             case ACTION_TRAINER_PROF_MAIN:
