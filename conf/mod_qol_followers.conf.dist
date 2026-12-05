@@ -265,11 +265,13 @@ UtilityFollowers.Spells.RemoveIfBelowLevel = 0
 #    UtilityFollowers.Spells.PreventActionBarAutoAdd
 #        Description: Prevent follower spells from being automatically placed on the player's
 #                     action bar when learned. Spells remain accessible in the Spellbook.
-#        Default:     1 - Enabled (recommended)
-#                     0 - Disabled
+#                     classless branch: with 0 the server puts a newly learned follower spell
+#                     on the first free button of the main bar (then bottom-left, bottom-right).
+#        Default:     0 - Place it on the action bar (classless branch)
+#                     1 - Keep it off the action bar
 #
 
-UtilityFollowers.Spells.PreventActionBarAutoAdd = 1
+UtilityFollowers.Spells.PreventActionBarAutoAdd = 0
 
 ###################################################################################################
 # TRAINER FOLLOWER SERVICE CONFIGURATION

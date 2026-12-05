@@ -392,7 +392,26 @@ void UtilityFollowerMgr::TeachFollowerSpell(Player* player, uint32 spellId)
         }
         if (changed)
             player->SendActionButtons(1);
+        return;
     }
+
+    // With the guard off the server places it, since the client does not: the first free button on the main bar,
+    // then the bottom-left and bottom-right bars. A button already holding the
+    // spell is left where the player put it.
+    if (!player->HasSpell(spellId))
+        return;
+    for (uint8 b = 0; b < MAX_ACTION_BUTTONS; ++b)
+        if (ActionButton const* ab = player->GetActionButton(b))
+            if (ab->GetType() == ACTION_BUTTON_SPELL && ab->GetAction() == spellId)
+                return;
+    for (uint8 bar : { uint8(0), uint8(60), uint8(48) })
+        for (uint8 b = bar; b < bar + 12; ++b)
+            if (!player->GetActionButton(b))
+            {
+                if (player->addActionButton(b, spellId, ACTION_BUTTON_SPELL))
+                    player->SendActionButtons(1);
+                return;
+            }
 }
 
 void UtilityFollowerMgr::SyncSpellsOnLogin(Player* player)
